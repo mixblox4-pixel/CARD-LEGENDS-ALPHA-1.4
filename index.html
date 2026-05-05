@@ -1,0 +1,248 @@
+﻿<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Card RPG: Alpha 1.4 FULL</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --comum: #bdc3c7; --raro: #3498db; --elite: #f39c12; --lendario: #9b59b6;
+            --mistico: #00f2ff; --ancestral: #ff0040; --divino: #ffee00;
+            --rainbow: linear-gradient(45deg, #ff0000, #ff7300, #fffb00, #48ff00, #00ffd5, #002bff, #7a00ff, #ff00c8);
+            --bg: #0b1222; --accent: #3b82f6; --danger: #ef4444;
+        }
+
+        body { background: var(--bg); color: #f8fafc; font-family: 'Inter', sans-serif; margin: 0; overflow-x: hidden; }
+
+        /* DRAGÃO DE FOGO GRANDE */
+        #dragon-visual {
+            position: fixed; top: 10%; left: -300px; width: 300px; height: 100px;
+            background: linear-gradient(90deg, #ff4500, #ff8c00);
+            border-radius: 50% 100% 10% 50%;
+            filter: blur(2px); box-shadow: 0 0 50px #ff2a00;
+            z-index: 2; animation: flyDragon 15s infinite linear; pointer-events: none;
+        }
+        #dragon-visual::after { content: ''; position: absolute; right: -30px; top: 15px; width: 60px; height: 60px; background: #ff4500; border-radius: 50%; }
+        #dragon-visual::before { content: ''; position: absolute; left: -120px; top: 40px; width: 150px; height: 30px; background: #ff2a00; clip-path: polygon(100% 50%, 0% 0%, 20% 50%, 0% 100%); }
+        
+        @keyframes flyDragon { 0% { left: -400px; transform: scaleX(1); } 50% { left: 110%; transform: scaleX(-1); } 100% { left: -400px; transform: scaleX(1); } }
+
+        .fire-particle { position: fixed; bottom: -20px; background: orange; border-radius: 50%; filter: blur(8px); opacity: 0.4; animation: fireRise 4s infinite linear; z-index: 1; }
+        @keyframes fireRise { 0% { transform: translateY(0) scale(1); } 100% { transform: translateY(-100vh) scale(0.5); } }
+
+        .screen { display: none; width: 95%; max-width: 800px; margin: 0 auto; flex-direction: column; align-items: center; padding: 20px; position: relative; z-index: 10; }
+        .active { display: flex; }
+        .glow-text { font-family: 'Press Start 2P', cursive; font-size: 1rem; color: #fff; text-shadow: 0 0 10px #ff4500; margin: 20px 0; text-align: center; }
+        
+        .btn { background: var(--accent); color: white; border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; transition: 0.2s; font-size: 0.7rem; }
+        .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; width: 100%; }
+        .card { background: #1e293b; border: 3px solid var(--comum); border-radius: 8px; padding: 10px; text-align: center; font-size: 0.7rem; font-weight: bold; cursor: pointer; }
+        .card.rainbow { background: #000; border: 4px solid transparent; border-image: var(--rainbow) 1; animation: rgb 2s infinite linear; color: #fff; }
+        @keyframes rgb { 0% { filter: hue-rotate(0deg); } 100% { filter: hue-rotate(360deg); } }
+
+        .hp-bar-bg { width:100%; height:12px; background:#334155; border-radius:6px; overflow:hidden; margin: 5px 0; }
+        .hp-bar-fill { height:100%; background:var(--danger); width:100%; transition: 0.3s; }
+        #battle-log { background:#000; color:#4ade80; padding:10px; width:100%; height:100px; overflow-y:auto; border-radius:8px; font-size:0.7rem; margin-bottom:15px; border: 1px solid #334155; box-sizing: border-box; }
+    </style>
+</head>
+<body>
+
+<div id="dragon-visual"></div>
+<div id="fire-container"></div>
+
+<div id="auth-screen" class="screen active">
+    <h1 class="glow-text">ALPHA 1.4 COMPLETE</h1>
+    <input type="text" id="user" placeholder="Usuário" style="padding:12px; margin-bottom:10px; border-radius:8px; width:250px;">
+    <input type="password" id="pass" placeholder="Senha" style="padding:12px; margin-bottom:10px; border-radius:8px; width:250px;">
+    <button class="btn" onclick="auth('reg')">CRIAR CONTA</button>
+    <button class="btn" style="background:#475569; margin-top:5px" onclick="auth('login')">ENTRAR</button>
+</div>
+
+<div id="main-screen" class="screen">
+    <div style="width:100%; background:#1e293b; padding:15px; border-radius:12px; margin-bottom:15px; border-left: 5px solid #ff4500; box-sizing: border-box;">
+        <div style="display:flex; justify-content: space-between;">
+            <b id="display-user">---</b>
+            <span style="color:#fbbf24">💰 <span id="display-gold">0</span></span>
+        </div>
+        <div>❤️ HP: <span id="display-hp-max">0</span> | Lvl: <span id="display-lvl">1</span></div>
+    </div>
+
+    <div style="width: 100%; margin-bottom: 15px;">
+        <input type="text" id="code-input" placeholder="CÓDIGO" style="padding: 10px; width: 60%; border-radius: 5px;">
+        <button onclick="redeemCode()" style="padding: 10px; width: 35%; background: #eab308; border:none; font-weight:bold; border-radius: 5px; cursor:pointer">RESGATAR</button>
+    </div>
+
+    <button class="btn" onclick="showScreen('shop-screen')" style="background:#8b5cf6; margin-bottom:10px">🛒 LOJA (13 CARTAS)</button>
+    
+    <div id="modes-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%;">
+        <button class="btn" onclick="startBattle('Treino', 200)" style="background:#22c55e">🤖 Treino</button>
+        <button class="btn" onclick="startBattle('Selva', 1500)" style="background:#16a34a">🌿 Selva</button>
+        <button class="btn" onclick="startBattle('Vulcão', 3500)" style="background:#ea580c">🔥 Vulcão</button>
+        <button class="btn" onclick="startBattle('Coliseu', 2000)" style="background:#b91c1c">⚔️ Coliseu</button>
+        <button class="btn" onclick="startBattle('Abismo', 5000)" style="background:#7c3aed">🌌 Abismo</button>
+        <button class="btn" onclick="startBattle('Gelo', 2500)" style="background:#2563eb">❄️ Gelo</button>
+        <button class="btn" onclick="startBattle('Vazio', 8000)" style="background:#000; border:1px solid #fff">🌀 Vazio</button>
+        <button class="btn" onclick="startBattle('Raid Boss', 10000)" style="background:#ef4444">🐲 Raid Boss</button>
+        <button class="btn" onclick="startBattle('Cemitério', 3000)" style="background:#4b5563">💀 Cemitério</button>
+        <button class="btn" onclick="startBattle('Sombras', 4500)" style="background:#1e1b4b">🌑 Sombras</button>
+        <button class="btn" onclick="startBattle('Cristais', 2200)" style="background:#06b6d4">💎 Cristais</button>
+        <button class="btn" onclick="startBattle('Oceano', 3800)" style="background:#1d4ed8">🌊 Oceano</button>
+        <button class="btn" onclick="startBattle('Torre', 6000)" style="background:#f8fafc; color:#000">🗼 Torre</button>
+        <button class="btn" onclick="startBattle('Dimensão 0', 12000)" style="background:#6366f1">⚛️ Dimensão 0</button>
+        <button class="btn" onclick="startBattle('Deserto', 2800)" style="background:#f59e0b">⏳ Deserto</button>
+        <button class="btn" onclick="startBattle('Floresta', 1900)" style="background:#064e3b">🌲 Floresta</button>
+        <button class="btn" onclick="startBattle('Castelo', 5500)" style="background:#ec4899">🏰 Castelo</button>
+        <button class="btn" onclick="startBattle('INFERNO', 15000)" style="background:#7f1d1d">🔥 INFERNO</button>
+        <button class="btn" onclick="startBattle('Céu Divino', 20000)" style="background:#eab308">✨ Céu</button>
+        <button class="btn" onclick="startBattle('Fim dos Tempos', 50000)" style="background:#000; color:red">⚡ APOCALIPSE</button>
+    </div>
+
+    <h3 style="margin-top:20px">Meu Inventário</h3>
+    <div id="inventory" class="grid-cards"></div>
+</div>
+
+<div id="battle-screen" class="screen">
+    <h2 id="battle-title" class="glow-text">COMBATE</h2>
+    <div style="width:100%; display:flex; justify-content:space-around; align-items:center; margin-bottom:20px">
+        <div style="width:40%">
+            <div id="p-hp-txt">100/100</div>
+            <div class="hp-bar-bg"><div id="p-hp-bar" class="hp-bar-fill"></div></div>
+            <span>VOCÊ</span>
+        </div>
+        <div style="width:40%; text-align:right">
+            <div id="o-hp-txt">100/100</div>
+            <div class="hp-bar-bg"><div id="o-hp-bar" class="hp-bar-fill"></div></div>
+            <span>INIMIGO</span>
+        </div>
+    </div>
+    <div id="battle-log"></div>
+    <div id="battle-hand" class="grid-cards"></div>
+</div>
+
+<div id="shop-screen" class="screen">
+    <h2 class="glow-text">MERCADOR (13 ITENS)</h2>
+    <div id="shop-items" class="grid-cards"></div>
+    <button class="btn" onclick="showScreen('main-screen')" style="margin-top:20px; background:#475569">VOLTAR</button>
+</div>
+
+<script>
+    // Partículas de fogo
+    for(let i=0; i<20; i++) {
+        let f = document.createElement('div'); f.className = 'fire-particle';
+        f.style.left = Math.random() * 100 + 'vw';
+        f.style.width = f.style.height = (Math.random()*30+10)+'px';
+        f.style.animationDelay = Math.random()*5+'s';
+        document.getElementById('fire-container').appendChild(f);
+    }
+
+    let db = JSON.parse(localStorage.getItem('rpg_alpha_final')) || {};
+    let user = null;
+    let bt = { pHP:0, oHP:0, pMax:0, oMax:0, active:false, reward:0 };
+
+    function auth(mode) {
+        let u = document.getElementById('user').value;
+        let p = document.getElementById('pass').value;
+        if(!u || !p) return;
+        if(mode==='reg') {
+            if(db[u]) return alert("Já existe");
+            db[u] = { pass:p, gold:500, lvl:1, cards:[{name:"Soco", rarity:"comum", atk:20}], used:[] };
+        }
+        if(!db[u] || db[u].pass !== p) return alert("Erro");
+        user = u; save(); load();
+    }
+
+    function load() {
+        let d = db[user];
+        document.getElementById('display-user').innerText = user;
+        document.getElementById('display-gold').innerText = Math.floor(d.gold);
+        document.getElementById('display-lvl').innerText = d.lvl;
+        document.getElementById('display-hp-max').innerText = 100 + (d.lvl * 20);
+        renderInv(); renderShop(); showScreen('main-screen');
+    }
+
+    function redeemCode() {
+        let c = document.getElementById('code-input').value.toUpperCase();
+        if(c === 'ALPHA14' && !db[user].used.includes(c)) {
+            db[user].cards.push({name:"RAINBOW HERO", rarity:"rainbow", atk:999}, {name:"Fênix", rarity:"divino", atk:500});
+            db[user].used.push(c); save(); load(); alert("Código Aceito!");
+        }
+    }
+
+    function startBattle(name, hp) {
+        bt.oMax = hp; bt.oHP = hp;
+        bt.pMax = 100 + (db[user].lvl * 20); bt.pHP = bt.pMax;
+        bt.reward = Math.floor(hp / 5); // RECOMPENSA POR HP
+        bt.active = true;
+        document.getElementById('battle-title').innerText = name;
+        document.getElementById('battle-log').innerHTML = "Batalha iniciada!";
+        updateUI(); renderHand(); showScreen('battle-screen');
+    }
+
+    function renderHand() {
+        let h = document.getElementById('battle-hand'); h.innerHTML = '';
+        db[user].cards.slice(-12).forEach(c => {
+            let d = document.createElement('div'); d.className = `card ${c.rarity}`;
+            d.innerHTML = `${c.name}<br>⚔️ ${c.atk}`;
+            d.onclick = () => {
+                if(!bt.active) return;
+                bt.oHP -= c.atk; log(`Você atacou: ${c.atk}`);
+                if(bt.oHP <= 0) return end(true);
+                setTimeout(() => {
+                    let dmg = 10 + (db[user].lvl * 5); bt.pHP -= dmg;
+                    log(`Inimigo atacou: ${dmg}`);
+                    if(bt.pHP <= 0) return end(false);
+                    updateUI();
+                }, 400);
+                updateUI();
+            };
+            h.appendChild(d);
+        });
+    }
+
+    function end(win) {
+        bt.active = false;
+        if(win) {
+            db[user].gold += bt.reward;
+            alert(`Vitória! +${bt.reward} moedas!`);
+        } else alert("Derrota!");
+        save(); load();
+    }
+
+    function log(m) { let l = document.getElementById('battle-log'); l.innerHTML += `<br>> ${m}`; l.scrollTop = l.scrollHeight; }
+    function updateUI() {
+        document.getElementById('p-hp-bar').style.width = (bt.pHP/bt.pMax*100)+'%';
+        document.getElementById('o-hp-bar').style.width = (bt.oHP/bt.oMax*100)+'%';
+        document.getElementById('p-hp-txt').innerText = `${Math.ceil(bt.pHP)}/${bt.pMax}`;
+        document.getElementById('o-hp-txt').innerText = `${Math.ceil(bt.oHP)}/${bt.oMax}`;
+    }
+
+    function renderInv() { document.getElementById('inventory').innerHTML = db[user].cards.map(c => `<div class="card ${c.rarity}">${c.name}<br>⚔️ ${c.atk}</div>`).join(''); }
+
+    function renderShop() {
+        const items = [
+            {n:"Adaga", p:100, r:"comum", a:30}, {n:"Espada", p:300, r:"raro", a:80},
+            {n:"Arco", p:800, r:"elite", a:180}, {n:"Cajado", p:2000, r:"mistico", a:400},
+            {n:"Martelo", p:5000, r:"ancestral", a:900}, {n:"Lança", p:10000, r:"divino", a:2000},
+            {n:"Katana", p:15000, r:"divino", a:3500}, {n:"Machado", p:25000, r:"divino", a:5000},
+            {n:"Relíquia", p:40000, r:"divino", a:8000}, {n:"Excalibur", p:70000, r:"divino", a:12000},
+            {n:"Foice", p:100000, r:"divino", a:18000}, {n:"Aniquilador", p:200000, r:"divino", a:30000},
+            {n:"Olho de Deus", p:500000, r:"divino", a:60000}
+        ];
+        document.getElementById('shop-items').innerHTML = items.map(i => `
+            <div class="card ${i.r}">${i.n}<br>${i.p}💰<br>
+            <button onclick="buy('${i.n}','${i.r}',${i.p},${i.a})" style="font-size:8px; cursor:pointer">COMPRAR</button></div>
+        `).join('');
+    }
+
+    function buy(n,r,p,a) {
+        if(db[user].gold < p) return alert("Sem ouro");
+        db[user].gold -= p; db[user].cards.push({name:n, rarity:r, atk:a});
+        save(); load();
+    }
+
+    function showScreen(s) { document.querySelectorAll('.screen').forEach(e => e.classList.remove('active')); document.getElementById(s).classList.add('active'); }
+    function save() { localStorage.setItem('rpg_alpha_final', JSON.stringify(db)); }
+</script>
+</body>
+</html>
